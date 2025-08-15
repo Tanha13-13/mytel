@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>📡 مرکز پروکسی تلگرام — حرفه‌ای (mtpro + mirrors)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Flag icons (flag-icon-css) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flag-icon-css/3.5.0/css/flag-icon.min.css" />
+  <meta name="color-scheme" content="light dark">
+  <style>
+    :root { color-scheme: light dark; }
+    .card:hover { transform: translateY(-4px); }
+    .truncate-2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .skeleton { background: linear-gradient(90deg, rgba(0,0,0,.06) 25%, rgba(0,0,0,.12) 37%, rgba(0,0,0,.06) 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; }
+    @keyframes shimmer { 0%{background-position:100% 0}100%{background-position:-100% 0} }
+    .flag-emoji { font-size: 1.2rem; }
+    .ping-pill { font-weight:700; padding:4px 8px; border-radius:999px; font-size:12px; }
+  </style>
+</head>
+<body class="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+  <!-- Header / Controls -->
+  <header class="sticky top-0 z-30 backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-neutral-900/60 border-b border-neutral-200/70 dark:border-neutral-800">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+      <h1 class="text-xl md:text-2xl font-extrabold">📡 پروکسی‌سنتر — mtpro + mirrors</h1>
+      <div class="ms-auto flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <input id="searchInput" type="search" placeholder="جستجو (کشور، سرور، Provider، نوع...)" class="w-full sm:w-72 px-3 py-2 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <select id="countryFilter" class="px-3 py-2 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 focus:outline-none">
+          <option value="">همه کشورها</option>
+        </select>
+        <select id="typeFilter" class="px-3 py-2 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 focus:outline-none">
+          <option value="">نوع: همه</option>
+          <option value="mtproto">MTProto</option>
+          <option value="socks5">SOCKS5</option>
+        </select>
+        <select id="providerFilter" class="px-3 py-2 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 focus:outline-none">
+          <option value="">همه Providerها</option>
+        </select>
+        <select id="sortSelect" class="px-3 py-2 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 focus:outline-none">
+          <option value="default">مرتب‌سازی</option>
+          <option value="ping">کمترین پینگ</option>
+          <option value="uptime">بیشترین آپ‌تایم</option>
+          <option value="recent">آخرین بروزرسانی</option>
+          <option value="country">کشور</option>
+          <option value="provider">Provider</option>
+        </select>
+        <select id="viewMode" class="px-3 py-2 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 focus:outline-none">
+          <option value="cards">نمای کارت</option>
+          <option value="table">نمای جدول</option>
+        </select>
+        <button id="refreshBtn" class="px-3 py-2 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 active:from-blue-800 shadow">به‌روزرسانی</button>
+        <label class="flex items-center gap-2 text-sm ps-2 pe-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">
+          <input id="autoRefresh" type="checkbox" class="scale-110"> خودکار (60ثانیه)
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- Source Config Panel -->
+    <details class="mb-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4">
+      <summary class="cursor-pointer font-semibold">تنظیمات منبع داده (اختیاری)</summary>
+      <div class="mt-3 grid gap-3 md:grid-cols-2">
+        <div>
+          <label class="block text-sm mb-1">آدرس لیست MTProto</label>
+          <input id="mtUrl" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700" value="https://mtpro.xyz/api/?type=mtproto" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">آدرس لیست SOCKS5</label>
+          <input id="socksUrl" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700" value="https://mtpro.xyz/api/?type=socks" />
+        </div>
+      </div>
+      <p class="text-xs text-neutral-500 mt-2">صفحه به طور همزمان از 3 منبع می‌خواند: <code>mtpro.xyz</code> و دو mirror گیت‌هاب. اگر CORS مشکل‌ساز باشد از پارامتر <code>?apiBase=</code> یا پروکسی استفاده کنید.</p>
+    </details>
+
+    <!-- Stats / Actions -->
+    <div class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div class="rounded-2xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"><div class="text-sm text-neutral-500">تعداد کل</div><div id="statTotal" class="text-2xl font-extrabold">—</div></div>
+      <div class="rounded-2xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"><div class="text-sm text-neutral-500">MTProto</div><div id="statMT" class="text-2xl font-extrabold">—</div></div>
+      <div class="rounded-2xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"><div class="text-sm text-neutral-500">SOCKS5</div><div id="statSOCKS" class="text-2xl font-extrabold">—</div></div>
+      <div class="rounded-2xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"><div class="text-sm text-neutral-500">میانگین پینگ</div><div id="statPing" class="text-2xl font-extrabold">—</div></div>
+      <div class="rounded-2xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"><div class="text-sm text-neutral-500">کشورها</div><div id="statCountries" class="text-2xl font-extrabold">—</div></div>
+      <div class="rounded-2xl p-4 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"><div class="text-sm text-neutral-500">Providers</div><div id="statProviders" class="text-2xl font-extrabold">—</div></div>
+    </div>
+
+    <div id="status" class="hidden mb-4 p-3 rounded-xl text-sm"></div>
+
+    <!-- Ping legend -->
+    <div class="mb-4 flex gap-2 items-center text-sm">
+      <div class="px-3 py-1 rounded-lg bg-green-100 text-green-800">پینگ خوب &lt;=100</div>
+      <div class="px-3 py-1 rounded-lg bg-yellow-100 text-yellow-800">پینگ متوسط 101-250</div>
+      <div class="px-3 py-1 rounded-lg bg-red-100 text-red-800">پینگ بالا &gt;250</div>
+      <div class="ms-auto flex gap-2">
+        <button id="exportJson" class="px-3 py-1 rounded-xl border">خروجی JSON</button>
+        <button id="exportCsv" class="px-3 py-1 rounded-xl border">خروجی CSV</button>
+      </div>
+    </div>
+
+    <!-- List Area -->
+    <div id="cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <div id="tableWrap" class="hidden overflow-x-auto rounded-2xl border border-neutral-200 dark:border-neutral-800">
+      <table class="min-w-full text-sm bg-white dark:bg-neutral-900">
+        <thead class="text-neutral-500 border-b border-neutral-200 dark:border-neutral-800">
+          <tr>
+            <th class="text-right p-3">نوع</th>
+            <th class="text-right p-3">سرور</th>
+            <th class="text-right p-3">کشور</th>
+            <th class="text-right p-3">Provider</th>
+            <th class="text-right p-3">پینگ</th>
+            <th class="text-right p-3">آپ‌تایم</th>
+            <th class="text-right p-3">آخرین بروزرسانی</th>
+            <th class="text-right p-3">اقدامات</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div id="pager" class="mt-6 flex items-center justify-center gap-2"></div>
+  </main>
+
+  <!-- Modal -->
+  <dialog id="qrModal" class="rounded-2xl p-0 backdrop:bg-black/50">
+    <div class="bg-white dark:bg-neutral-900 p-4 rounded-2xl w-[min(92vw,420px)]">
+      <div class="flex items-center justify-between">
+        <h4 class="font-bold">QR کد اتصال</h4>
+        <div class="flex items-center gap-2">
+          <button id="copyQrLink" class="px-2 py-1 rounded bg-neutral-100">کپی لینک</button>
+          <button id="closeModal" class="p-2 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800">✕</button>
+        </div>
+      </div>
+      <div id="qrContainer" class="mt-4 mx-auto flex justify-center"></div>
+      <p id="qrLabel" class="mt-2 text-center text-xs text-neutral-500 break-all"></p>
+    </div>
+  </dialog>
+
+  <!-- QR Code library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <script>
+  // ======================= Config & Utils =======================
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  function fmtPercent(v) { if (v === undefined || v === null || isNaN(v)) return "—"; return Number(v).toFixed(0); }
+  function fmtPing(v) { if (v === undefined || v === null || isNaN(v)) return "—"; return Number(v).toFixed(0); }
+  function fmtDate(v) { if (!v && v!==0) return "—"; const d = typeof v === 'number' ? new Date(v) : new Date(String(v)); if (isNaN(d)) return String(v); return d.toLocaleString('fa-IR'); }
+
+  // Flag: try to use flag-icon-css classes; fallback to emoji
+  function flagHtml(cc) {
+    if (!cc) return '<span class="flag-emoji">🌐</span>';
+    const code = String(cc).trim().toLowerCase();
+    if (/^[a-z]{2}$/.test(code)) return `<span class="flag-icon flag-icon-${code}" aria-hidden="true" title="${code.toUpperCase()}"></span>`;
+    return '<span class="flag-emoji">🌐</span>';
+  }
+
+  function pingClass(p) {
+    if (p == null || isNaN(p)) return 'bg-neutral-200 text-neutral-800';
+    if (p <= 100) return 'bg-emerald-600 text-white';
+    if (p <= 250) return 'bg-yellow-500 text-white';
+    return 'bg-red-600 text-white';
+  }
+
+  const debounce = (fn, ms=300) => { let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), ms); } };
+
+  // Map API items (based on your schema)
+  function mapProxy(raw) {
+    const isMt = !!raw.secret;
+    return {
+      type: isMt ? 'mtproto' : 'socks5',
+      server: raw.host || raw.ip || raw.server,
+      port: Number(raw.port),
+      secret: raw.secret || '',
+      user: raw.username || raw.user || '',
+      pass: raw.password || raw.pass || '',
+      country: (raw.country || raw.cc || '').toString().toUpperCase(),
+      provider: raw.provider || raw.source || raw.origin || '',
+      ping: Number(raw.ping ?? raw.latency_ms ?? NaN),
+      uptime: (raw.uptime != null ? Number(raw.uptime) : undefined),
+      checked: raw.updateTime ? raw.updateTime * 1000 : (raw.addTime ? raw.addTime * 1000 : ''),
+      raw
+    };
+  }
+
+  function tgLink(p) {
+    if (p.type === 'mtproto') {
+      const u = new URL('tg://proxy');
+      u.searchParams.set('server', p.server);
+      u.searchParams.set('port', p.port);
+      if (p.secret) u.searchParams.set('secret', p.secret);
+      return u.toString();
+    }
+    const u = new URL('tg://socks');
+    u.searchParams.set('server', p.server);
+    u.searchParams.set('port', p.port);
+    if (p.user) u.searchParams.set('user', p.user);
+    if (p.pass) u.searchParams.set('pass', p.pass);
+    return u.toString();
+  }
+
+  async function copyText(text) {
+    // Try Clipboard API first
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      // Fallback for insecure contexts
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+  }
+
+  // ======================= State =======================
+  let cached = [];
+  let filtered = [];
+  let page = 1;
+  const PAGE_SIZE = 40;
+  let autoTimer = null;
+
+  // ======================= Fetching =======================
+  async function fetchJson(url, {timeout=15000}={}) {
+    const ctrl = new AbortController();
+    const id = setTimeout(()=>ctrl.abort(), timeout);
+    try {
+      const res = await fetch(url, {signal: ctrl.signal, cache: 'no-store'});
+      if (!res.ok) throw new Error('HTTP '+res.status);
+      return await res.json();
+    } finally { clearTimeout(id); }
+  }
+
+  async function fetchProxies() {
+    $('#refreshBtn').disabled = true;
+    $('#refreshBtn').textContent = 'در حال دریافت...';
+
+    const params = new URLSearchParams(location.search);
+    const apiBase = params.get('apiBase');
+    const mtUrlParam = params.get('mt');
+    const socksUrlParam = params.get('socks');
+
+    // sources: mtpro.xyz + two github mirrors (mtproto + socks)
+    const mtproMt = mtUrlParam || (apiBase ? `${apiBase}?type=mtproto` : $('#mtUrl').value.trim());
+    const mtproSocks = socksUrlParam || (apiBase ? `${apiBase}?type=socks` : $('#socksUrl').value.trim());
+    const ghMt = 'https://raw.githubusercontent.com/hookzof/socks5_list/master/tg/mtproto.json';
+    const ghSocks = 'https://raw.githubusercontent.com/hookzof/socks5_list/master/tg/socks.json';
+
+    try {
+      const results = await Promise.allSettled([
+        fetchJson(mtproMt).catch(()=>[]),
+        fetchJson(mtproSocks).catch(()=>[]),
+        fetchJson(ghMt).catch(()=>[]),
+        fetchJson(ghSocks).catch(()=>[]),
+      ]);
+
+      const all = [];
+      // mtproMt
+      if (results[0].status === 'fulfilled') all.push(...(Array.isArray(results[0].value) ? results[0].value : (results[0].value.items || results[0].value.result || results[0].value.data || [])));
+      // mtproSocks
+      if (results[1].status === 'fulfilled') all.push(...(Array.isArray(results[1].value) ? results[1].value : (results[1].value.items || results[1].value.result || results[1].value.data || [])));
+      // ghMt
+      if (results[2].status === 'fulfilled') all.push(...(Array.isArray(results[2].value) ? results[2].value : (results[2].value.items || results[2].value.result || results[2].value.data || [])));
+      // ghSocks
+      if (results[3].status === 'fulfilled') all.push(...(Array.isArray(results[3].value) ? results[3].value : (results[3].value.items || results[3].value.result || results[3].value.data || [])));
+
+      // Map & normalize
+      const mapped = all.map(mapProxy).filter(p => p.server && p.port);
+
+      // Deduplicate by type|server|port|secret
+      const m = new Map();
+      mapped.forEach(p => {
+        const key = `${p.type}|${p.server}|${p.port}|${p.secret || ''}`;
+        if (!m.has(key)) m.set(key, p);
+      });
+      cached = Array.from(m.values());
+
+      saveCache();
+      populateFilters();
+      applyAndRender();
+      toast(`بارگیری شد: ${cached.length} پروکسی (منابع: mtpro.xyz + mirrors)`);
+    } catch (err) {
+      showError('خطا در دریافت اطلاعات: ' + err.message + ' — ممکن است CORS یا اتصال مشکل داشته باشد.');
+      loadCache();
+      populateFilters();
+      applyAndRender();
+    } finally {
+      $('#refreshBtn').disabled = false;
+      $('#refreshBtn').textContent = 'به‌روزرسانی';
+    }
+  }
+
+  // ======================= Cache =======================
+  function saveCache() { try { localStorage.setItem('tgproxies:data', JSON.stringify({ t: Date.now(), items: cached })); } catch(_){} }
+  function loadCache() { try { const raw = localStorage.getItem('tgproxies:data'); if (!raw) return; const obj = JSON.parse(raw); if (obj && Array.isArray(obj.items)) cached = obj.items; } catch(_){} }
+
+  // ======================= Filters population =======================
+  function populateFilters(){
+    const countries = Array.from(new Set(cached.map(p=>p.country).filter(Boolean))).sort();
+    const provs = Array.from(new Set(cached.map(p=>p.provider).filter(Boolean))).sort();
+    const cf = $('#countryFilter'); cf.innerHTML = '<option value="">همه کشورها</option>' + countries.map(c=>`<option value="${c}">${c}</option>`).join('');
+    const pf = $('#providerFilter'); pf.innerHTML = '<option value="">همه Providerها</option>' + provs.map(p=>`<option value="${p}">${p}</option>`).join('');
+    $('#statCountries').textContent = countries.length || '—';
+    $('#statProviders').textContent = provs.length || '—';
+  }
+
+  // ======================= Filters, Sort, Paging =======================
+  function applyFilters() {
+    const q = $('#searchInput').value.trim().toLowerCase();
+    const t = $('#typeFilter').value;
+    const c = $('#countryFilter').value;
+    const prov = $('#providerFilter').value;
+    let out = cached.filter(p => (
+      (!t || p.type === t) && (!c || p.country === c) && (!prov || p.provider === prov) && (
+        !q || [p.server, String(p.port), p.country, p.provider, p.type].filter(Boolean).some(v => String(v).toLowerCase().includes(q))
+      )
+    ));
+
+    const sort = $('#sortSelect').value;
+    if (sort === 'ping') out.sort((a,b)=>(a.ping||1e9)-(b.ping||1e9));
+    else if (sort === 'uptime') out.sort((a,b)=>(b.uptime||-1)-(a.uptime||-1));
+    else if (sort === 'recent') out.sort((a,b)=> (new Date(b.checked||0)) - (new Date(a.checked||0)) );
+    else if (sort === 'country') out.sort((a,b)=> String(a.country||'').localeCompare(String(b.country||'')) );
+    else if (sort === 'provider') out.sort((a,b)=> String(a.provider||'').localeCompare(String(b.provider||'')) );
+
+    return out;
+  }
+
+  function buildPager(total) {
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    page = Math.min(page, pages);
+    const wrap = $('#pager');
+    wrap.innerHTML = '';
+    const mkBtn = (label, p, disabled=false) => {
+      const btn = document.createElement('button');
+      btn.textContent = label;
+      btn.className = `px-3 py-2 rounded-xl border ${disabled? 'text-neutral-400 border-neutral-200 dark:border-neutral-800' : 'border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800'}`;
+      btn.disabled = disabled;
+      if (!disabled) btn.addEventListener('click', ()=>{ page = p; render(); });
+      return btn;
+    };
+    wrap.appendChild(mkBtn('«', 1, page===1));
+    wrap.appendChild(mkBtn('‹', Math.max(1,page-1), page===1));
+    const info = document.createElement('span');
+    info.className = 'px-3 py-2 text-sm';
+    info.textContent = `صفحه ${page} از ${pages}`;
+    wrap.appendChild(info);
+    wrap.appendChild(mkBtn('›', Math.min(pages,page+1), page===pages));
+    wrap.appendChild(mkBtn('»', pages, page===pages));
+  }
+
+  function updateStats() {
+    $('#statTotal').textContent = cached.length;
+    $('#statMT').textContent = cached.filter(p=>p.type==='mtproto').length;
+    $('#statSOCKS').textContent = cached.filter(p=>p.type==='socks5').length;
+    const pings = cached.map(p=>p.ping).filter(v=>!isNaN(v));
+    const avg = pings.length ? (pings.reduce((a,b)=>a+b,0)/pings.length) : NaN;
+    $('#statPing').textContent = isNaN(avg) ? '—' : Math.round(avg);
+  }
+
+  function applyAndRender() {
+    filtered = applyFilters();
+    updateStats();
+    buildPager(filtered.length);
+    render();
+  }
+
+  // ======================= Renderers =======================
+  function render() {
+    const view = $('#viewMode').value;
+    const slice = filtered.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE);
+    if (view === 'cards') {
+      $('#tableWrap').classList.add('hidden');
+      $('#cards').classList.remove('hidden');
+      renderCards(slice);
+    } else {
+      $('#cards').classList.add('hidden');
+      $('#tableWrap').classList.remove('hidden');
+      renderTable(slice);
+    }
+  }
+
+  function renderCards(list) {
+    const wrap = $('#cards');
+    wrap.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    list.forEach(p => {
+      const el = document.createElement('article');
+      el.className = 'card rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 shadow-sm transition-transform';
+      const pingBadge = `<span class="ping-pill ${pingClass(p.ping)}">${isNaN(p.ping) ? '—' : p.ping+' ms'}</span>`;
+      el.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-sm text-neutral-500 dark:text-neutral-400 font-medium">${p.type === 'mtproto' ? 'MTProto' : 'SOCKS5'}</div>
+            <h3 class="font-bold text-base">${p.server}:${p.port}</h3>
+            <p class="text-xs text-neutral-500">${p.provider || ''}</p>
+          </div>
+          <div class="flex flex-col items-end gap-2">
+            <div class="text-2xl">${flagHtml(p.country)}</div>
+            <div>${pingBadge}</div>
+          </div>
+        </div>
+        <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+          <div class="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800"><span class="font-semibold">آپ‌تایم:</span> ${fmtPercent(p.uptime)}%</div>
+          <div class="px-3 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 col-span-2"><span class="font-semibold">آخرین بروزرسانی:</span> ${fmtDate(p.checked)}</div>
+        </div>
+        <div class="mt-3 flex items-center gap-2">
+          <a class="connectBtn inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800" target="_blank" rel="noopener">اتصال</a>
+          <button class="qrBtn inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700">QR</button>
+          <button class="copyBtn inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700">کپی</button>
+        </div>
+      `;
+      const link = tgLink(p);
+      el.querySelector('.connectBtn').href = link;
+      el.querySelector('.copyBtn').addEventListener('click', async ()=>{
+        const ok = await copyText(link);
+        toast(ok ? 'لینک کپی شد ✔️' : 'کپی ناموفق');
+      });
+      el.querySelector('.qrBtn').addEventListener('click', ()=> openQR(link));
+      frag.appendChild(el);
+    });
+    wrap.appendChild(frag);
+  }
+
+  function renderTable(list) {
+    const body = $('#tableBody');
+    body.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    list.forEach(p => {
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-neutral-200 dark:border-neutral-800';
+      const link = tgLink(p);
+      tr.innerHTML = `
+        <td class="p-3">${p.type === 'mtproto' ? 'MTProto' : 'SOCKS5'}</td>
+        <td class="p-3 font-mono">${p.server}:${p.port}</td>
+        <td class="p-3">${flagHtml(p.country)} ${p.country || ''}</td>
+        <td class="p-3">${p.provider || ''}</td>
+        <td class="p-3"><span class="px-2 py-1 rounded ${pingClass(p.ping)}">${isNaN(p.ping) ? '—' : p.ping+' ms'}</span></td>
+        <td class="p-3">${fmtPercent(p.uptime)}</td>
+        <td class="p-3">${fmtDate(p.checked)}</td>
+        <td class="p-3">
+          <a class="px-2 py-1 rounded bg-emerald-600 text-white" href="${link}" target="_blank" rel="noopener">اتصال</a>
+          <button class="px-2 py-1 rounded bg-neutral-200 dark:bg-neutral-800 ms-1 qrBtn">QR</button>
+          <button class="px-2 py-1 rounded bg-neutral-200 dark:bg-neutral-800 ms-1 copyBtn">کپی</button>
+        </td>
+      `;
+      tr.querySelector('.copyBtn').addEventListener('click', async ()=>{
+        const ok = await copyText(link);
+        toast(ok ? 'کپی شد ✔️' : 'کپی ناموفق');
+      });
+      tr.querySelector('.qrBtn').addEventListener('click', ()=> openQR(link));
+      frag.appendChild(tr);
+    });
+    body.appendChild(frag);
+  }
+
+  // ======================= UI Helpers =======================
+  function toast(msg, ok=true) {
+    const box = $('#status');
+    box.textContent = msg;
+    box.className = 'mb-4 p-3 rounded-xl text-sm ' + (ok
+      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-800'
+      : 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/30 dark:text-red-200 dark:border-red-800');
+    box.classList.remove('hidden');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>{ box.classList.add('hidden'); }, 2500);
+  }
+  function showError(msg){ toast(msg, false); }
+
+  function openQR(link) {
+    const dlg = $('#qrModal');
+    $('#qrContainer').innerHTML = '';
+    new QRCode($('#qrContainer'), { text: link, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M });
+    $('#qrLabel').textContent = link;
+    $('#copyQrLink').onclick = async ()=>{ const ok = await copyText(link); toast(ok ? 'لینک کپی شد ✔️' : 'کپی ناموفق'); };
+    dlg.showModal();
+  }
+
+  // ======================= Export =======================
+  function exportJson() { const blob = new Blob([JSON.stringify(filtered, null, 2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download = 'proxies.json'; a.click(); URL.revokeObjectURL(url); }
+  function exportCsv() {
+    const rows = [['type','server','port','country','provider','ping','uptime','checked']];
+    filtered.forEach(p => rows.push([p.type, p.server, p.port, p.country, p.provider, isNaN(p.ping)?'':p.ping, isNaN(p.uptime)?'':p.uptime, p.checked]));
+    const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'proxies.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  }
+
+  // ======================= Events =======================
+  $('#closeModal').addEventListener('click', () => $('#qrModal').close());
+  $('#qrModal').addEventListener('click', (e) => { if (e.target === $('#qrModal')) $('#qrModal').close(); });
+
+  $('#refreshBtn').addEventListener('click', fetchProxies);
+  $('#searchInput').addEventListener('input', debounce(()=> { page = 1; applyAndRender(); }, 200));
+  $('#typeFilter').addEventListener('change', ()=> { page = 1; applyAndRender(); });
+  $('#countryFilter').addEventListener('change', ()=> { page = 1; applyAndRender(); });
+  $('#providerFilter').addEventListener('change', ()=> { page = 1; applyAndRender(); });
+  $('#sortSelect').addEventListener('change', ()=> { page = 1; applyAndRender(); });
+  $('#viewMode').addEventListener('change', ()=> { applyAndRender(); saveView(); });
+  $('#autoRefresh').addEventListener('change', onAutoToggle);
+  $('#mtUrl').addEventListener('change', ()=> saveSources());
+  $('#socksUrl').addEventListener('change', ()=> saveSources());
+  $('#exportJson').addEventListener('click', exportJson);
+  $('#exportCsv').addEventListener('click', exportCsv);
+
+  function onAutoToggle(){
+    const on = $('#autoRefresh').checked;
+    clearInterval(autoTimer);
+    if (on) autoTimer = setInterval(fetchProxies, 60000);
+    saveAuto(on);
+  }
+
+  // ======================= Persist UI Prefs =======================
+  function saveView(){ try { localStorage.setItem('tgproxies:view', $('#viewMode').value); } catch(_){} }
+  function loadView(){ try { const v = localStorage.getItem('tgproxies:view'); if (v) $('#viewMode').value = v; } catch(_){} }
+  function saveAuto(v){ try { localStorage.setItem('tgproxies:auto', v? '1':'0'); } catch(_){} }
+  function loadAuto(){ try { $('#autoRefresh').checked = localStorage.getItem('tgproxies:auto') === '1'; } catch(_){} }
+  function saveSources(){ try { localStorage.setItem('tgproxies:sources', JSON.stringify({ mt: $('#mtUrl').value, socks: $('#socksUrl').value })); } catch(_){} }
+  function loadSources(){ try { const raw = localStorage.getItem('tgproxies:sources'); if (!raw) return; const o = JSON.parse(raw); if (o.mt) $('#mtUrl').value = o.mt; if (o.socks) $('#socksUrl').value = o.socks; } catch(_){} }
+
+  // ======================= Bootstrap =======================
+  (function init(){
+    loadSources();
+    loadView();
+    loadAuto();
+
+    const params = new URLSearchParams(location.search);
+    const mt = params.get('mt');
+    const sk = params.get('socks');
+    const apiBase = params.get('apiBase');
+    if (mt) $('#mtUrl').value = mt;
+    if (sk) $('#socksUrl').value = sk;
+    if (apiBase) { $('#mtUrl').value = `${apiBase}?type=mtproto`; $('#socksUrl').value = `${apiBase}?type=socks`; }
+
+    // load cache initially (fast) then refresh from network
+    loadCache();
+    populateFilters();
+    applyAndRender();
+    fetchProxies();
+    if ($('#autoRefresh').checked) onAutoToggle();
+  })();
+  </script>
+</body>
+</html>
